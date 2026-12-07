@@ -1,0 +1,17 @@
+{
+  "name": "Area Release – Revegetation",
+  "short_name": "Area Release",
+  "description": "Offline field form to score and release revegetation areas: seven weighted criteria, total score, planting priority, rows for the Release Log.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f2",
+  "theme_color": "#1f5c3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

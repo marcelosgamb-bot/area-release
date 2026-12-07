@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f5c3a">
+<title>Area Release</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Area Release">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* VOICE: practical field tool, legible in sun and rain
+   IDEA: a clipboard field sheet with a running tally at the bottom
+   PICTURE: the form itself, with the live score bar as the result
+   COLOUR and TYPE: forest green #1f5c3a, laterite #b4532a, white sheet; system UI font (works offline)
+   LAYOUT: one column, big targets, sticky score bar, saved records below */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0f1612);--card:light-dark(#fff,#18221c);--ink:light-dark(#14201a,#e6efe8);--mut:light-dark(#5b6b61,#9db0a3);--line:light-dark(#d9e1da,#2b3a31);--g:#1f5c3a;--g2:light-dark(#1f5c3a,#8fd0a8);--soft:light-dark(#e3f0e7,#1d3326);--red:#b4532a;--yel:#f2c14e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+:focus-visible,input:focus,select:focus,textarea:focus{outline:3px solid var(--yel);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--g);color:#fff;padding:calc(12px + env(safe-area-inset-top)) max(4vw,14px) 14px;position:sticky;top:0;z-index:5}
+.top{display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;flex:1;line-height:1.15}
+header small{display:block;font-weight:400;opacity:.85;font-size:13px}
+.hb{background:transparent;color:#fff;border:1px solid #ffffff66;border-radius:8px;padding:8px 10px;font-weight:600;font-size:14px;min-height:40px;cursor:pointer}
+.hb.inst{background:var(--yel);color:#14201a;border-color:var(--yel)}
+main{max-width:640px;margin:0 auto;padding:14px max(4vw,12px)}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 16px}
+.sec h2{margin:0 0 10px;font-size:18px;color:var(--g2)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px;color:var(--mut)}
+input,select,textarea{width:100%;min-height:46px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+textarea{min-height:72px;resize:vertical}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.note{font-size:14px;color:var(--mut);margin:0}
+.crit{border-top:1px solid var(--line);padding:12px 0}
+.crit:first-of-type{border-top:0}
+.crit .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.crit .w{color:var(--mut);font-weight:400;white-space:nowrap}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.seg button{min-height:50px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-weight:800;font-size:19px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
+.desc{margin:6px 0 0;font-size:14px;color:var(--mut);min-height:1.5em}
+.btn{min-height:50px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:700;cursor:pointer}
+.btn.p{background:var(--red);border-color:var(--red);color:#fff}
+.btn.g{background:var(--g);border-color:var(--g);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.acts .btn{flex:1 1 140px}
+.warn{background:light-dark(#fbe9e7,#3a1a12);color:light-dark(#8a1c12,#ffb4a2);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.list li:first-child{border-top:0}
+.list .n{font-weight:600}
+.list .s{font-size:14px;color:var(--mut)}
+.list .k{grid-row:span 2;display:flex;gap:6px}
+.icon{min-height:44px;min-width:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:600}
+.icon.del{color:var(--red)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:600;background:var(--soft);color:var(--ink)}
+.tag.w{background:light-dark(#fbe9c4,#4a3a14)}.tag.x{background:light-dark(#eceeea,#2c332e)}
+.sentL{font-size:15px;color:var(--mut);margin:14px 0 4px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--g);color:#fff;padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;box-shadow:0 -4px 16px rgba(0,0,0,.18);z-index:4}
+.bar .big{font-size:36px;font-weight:800;line-height:1;white-space:nowrap}
+.bar .big small{font-size:16px;font-weight:600;opacity:.8}
+.bar .pr{font-weight:700;line-height:1.25}
+.bar .pr span{display:block;font-size:13px;font-weight:400;opacity:.85}
+.dlg{position:fixed;inset:0;background:#0009;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.dlg.on{display:flex}
+.dlg .sec{max-width:460px;width:100%;margin:0;max-height:90vh;overflow:auto}
+pre{white-space:pre;overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:12px;max-height:180px;margin:10px 0}
+.msg{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#14201a;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center;z-index:10}
+.msg.on{opacity:1}
+footer{text-align:center;font-size:13px;color:var(--mut);padding:4px 16px 20px}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <h1><span data-i="title">Area release</span><small data-i="sub">Revegetation – field assessment</small></h1>
+  <button class="hb inst" id="inst" type="button" hidden data-i="inst">Install</button>
+  <button class="hb" id="lang" type="button">PT</button>
+</div></header>
+
+<main>
+<p class="warn" id="old" hidden></p>
+<p class="warn" id="nostore" hidden data-i="noStore">Warning: this browser is not saving data.</p>
+
+<form id="f" autocomplete="off">
+<section class="sec">
+  <h2 data-i="s1">1. Area</h2>
+  <label for="name" data-i="name">Area / segment *</label><input id="name">
+  <div class="row2">
+    <div><label for="site" data-i="site">Site</label><input id="site" placeholder="#03"></div>
+    <div><label for="date" data-i="date">Date assessed</label><input id="date" type="date"></div>
+    <div><label for="m2" data-i="m2">Area (m²)</label><input id="m2" type="number" inputmode="decimal" min="0"></div>
+    <div><label for="slope" data-i="slope">Slope (approx.)</label><input id="slope" placeholder="35%"></div>
+  </div>
+  <label for="loc" data-i="loc">Location / coordinates</label><input id="loc">
+  <label for="by" data-i="by">Assessed by</label><input id="by">
+</section>
+
+<section class="sec">
+  <h2 data-i="s2">2. Scores</h2>
+  <p class="note" data-i="s2n">3 always means higher priority. Tap a number to see what it means.</p>
+  <div id="crits"></div>
+</section>
+
+<section class="sec">
+  <h2 data-i="s3">3. Planting</h2>
+  <label for="method" data-i="method">Method</label>
+  <select id="method"></select>
+  <label for="notes" data-i="notes">Field notes</label><textarea id="notes"></textarea>
+  <div class="acts" style="margin-top:16px">
+    <button class="btn p" type="submit" id="save" data-i="save">Save record</button>
+    <button class="btn" type="button" id="clear" data-i="new">New / clear</button>
+  </div>
+</section>
+</form>
+
+<section class="sec">
+  <h2><span data-i="pending">To send</span> (<span id="cntP">0</span>)</h2>
+  <ul class="list" id="listP"></ul>
+  <div class="acts" style="margin-top:14px">
+    <button class="btn g" type="button" id="send" data-i="send">Send records</button>
+  </div>
+  <p class="sentL"><span data-i="sent">Already sent</span> (<span id="cntS">0</span>)</p>
+  <ul class="list" id="listS"></ul>
+  <div class="acts" style="margin-top:10px"><button class="btn" type="button" id="clearSent" data-i="clearSent">Delete sent</button></div>
+</section>
+</main>
+<footer id="foot"></footer>
+
+<div class="bar" aria-live="polite">
+  <div class="big" id="tot">–<small> / 45</small></div>
+  <div class="pr" id="pri"></div>
+</div>
+
+<div class="dlg" id="dlg" role="dialog" aria-modal="true"><div class="sec">
+  <h2 data-i="sendT">Send records</h2>
+  <p class="note" data-i="sendD"></p>
+  <pre id="out"></pre>
+  <div class="acts">
+    <button class="btn g" type="button" id="copy" data-i="copy">Copy</button>
+    <button class="btn" type="button" id="share" data-i="share" hidden>Share</button>
+    <button class="btn" type="button" id="dl" data-i="dl">Download .txt file</button>
+  </div>
+  <div class="acts" style="margin-top:10px">
+    <button class="btn p" type="button" id="mark" data-i="mark">Mark as sent</button>
+    <button class="btn" type="button" id="close" data-i="close">Close</button>
+  </div>
+</div></div>
+
+<div class="dlg" id="ask" role="dialog" aria-modal="true"><div class="sec">
+  <p id="askQ" style="margin:0 0 14px;font-weight:600"></p>
+  <div class="acts"><button class="btn p" type="button" id="askY" data-i="yes">Yes</button><button class="btn" type="button" id="askN" data-i="no">No</button></div>
+</div></div>
+
+<div class="msg" id="msg" role="status"></div>
+
+<script>
+{
+const VER="1.1";
+const CUT=33;
+const K="areaRelease.v1",KL="areaRelease.lang",KB="areaRelease.by";
+/* Criteria: weights and scale match the "Critérios" tab of the prioritization sheet */
+const C=[
+ {id:"ero",w:3,en:["Erosion risk","Soil covered or only spot exposure; no erosion signs","Exposed soil with sheet erosion or shallow rills","Deep rills or gullies, steep slope, sediment reaching drains"],
+  pt:["Risco de erosão","Solo coberto ou exposição pontual, sem sinais de erosão","Solo exposto com erosão laminar ou sulcos rasos","Sulcos profundos ou ravinas, declive acentuado, sedimento chegando a drenagens"]},
+ {id:"str",w:3,en:["Closeness to structures and drainage","Away from roads, benches, ditches and streams","Close, but with a vegetated or protected buffer","Right next to a road, bench, ditch or stream"],
+  pt:["Proximidade de estruturas e drenagens","Afastada de vias, bancadas, canaletas e cursos d'água","Próxima, mas com faixa de vegetação ou proteção","Junto a via, bancada, canaleta ou curso d'água"]},
+ {id:"leg",w:3,en:["Legal or contractual requirement","No obligation","In a plan or commitment, no deadline","Permit condition, obligation with deadline, or client request"],
+  pt:["Exigência legal ou contratual","Nenhuma obrigação","Prevista em plano ou compromisso, sem prazo","Condicionante, obrigação com prazo ou cobrança do cliente"]},
+ {id:"acc",w:2,en:["Access for crew and seedlings/seeds","No access in the rainy season, or far from the nursery","Limited access (on foot only, or vehicles only in the dry season)","Usable in the rain and close to the nursery"],
+  pt:["Acesso para equipe e mudas/sementes","Sem acesso na chuva ou muito distante do viveiro","Acesso limitado (só a pé, ou veículo só na seca)","Via utilizável na chuva e perto do viveiro"]},
+ {id:"sta",w:2,en:["Area stability","Earthworks or construction planned: do not plant now","No works planned, but active operations next to it","Closed area, no works planned"],
+  pt:["Estabilidade da área","Obra ou movimentação de terra prevista: não plantar agora","Sem obra prevista, mas com operação ativa ao lado","Área encerrada, sem intervenção prevista"]},
+ {id:"soi",w:1,en:["Soil condition","Heavily compacted or stony, no topsoil","Needs preparation (ripping, amendment)","Loose soil with topsoil available"],
+  pt:["Condição do solo","Muito compactado ou pedregoso, sem camada orgânica","Precisa de preparo (escarificação, correção)","Solo solto, com camada orgânica disponível"]},
+ {id:"vis",w:1,en:["Visibility / demonstration value","Hard to see and monitor","Visible, can be monitored","Good for a test plot and photo records"],
+  pt:["Visibilidade / valor demonstrativo","Pouco visível, difícil de monitorar","Visível, monitoramento possível","Boa para parcela de teste e registro fotográfico"]}
+];
+/* Stored values stay in English so they match the sheet's dropdowns */
+const M=[["Broadcast seeding","Semeadura a lanço"],["Seedlings","Mudas"],["Seeding + seedlings","Semeadura + mudas"]];
+const P={"1st rainy season":"1ª estação chuvosa","2nd rainy season":"2ª estação chuvosa","Wait – works planned":"Aguardar fim da obra","Scores missing":"Notas incompletas"};
+const T={
+en:{title:"Area release",sub:"Revegetation – field assessment",inst:"Install",s1:"1. Area",name:"Area / segment *",site:"Site",date:"Date assessed",m2:"Area (m²)",slope:"Slope (approx.)",loc:"Location / coordinates",by:"Assessed by",s2:"2. Scores",s2n:"3 always means higher priority. Tap a number to see what it means.",s3:"3. Planting",method:"Method",notes:"Field notes",save:"Save record",update:"Save changes",new:"New / clear",pending:"To send",sent:"Already sent",send:"Send records",clearSent:"Delete sent",sendT:"Send records",sendD:"Copy the rows and send them by WhatsApp or e-mail. In the sheet, paste them in the Release Log tab, column E (Date assessed), first empty row. Then mark as sent.",copy:"Copy",share:"Share",dl:"Download .txt file",mark:"Mark as sent",close:"Close",yes:"Yes",no:"No",none:"No records.",saved:"Record saved",copied:"Rows copied",copyFail:"Could not copy: select the text and copy it",marked:"Marked as sent",nothing:"No records to send",delQ:"Delete this record?",clearQ:"Delete all records already sent?",need:"Fill in the area / segment name",noStore:"Warning: this browser is not saving data.",edit:"Edit",left:n=>n+" criteria left to score",stab:"Stability scored 1",legal:"Legal requirement scored 3",cut:"Cut-off is "+CUT,upd:"App updated to the new version",dlOk:"File saved to Downloads",dlFail:"This browser did not allow the download",old:n=>n+" record(s) unsent for more than 2 days. Send them as soon as you have signal.",foot:"Records are saved on this phone, even without internet. Version "+VER},
+pt:{title:"Liberação de área",sub:"Revegetação – avaliação de campo",inst:"Instalar",s1:"1. Área",name:"Área / segmento *",site:"Site",date:"Data da avaliação",m2:"Área (m²)",slope:"Declividade aprox.",loc:"Local / coordenadas",by:"Avaliado por",s2:"2. Notas",s2n:"3 sempre significa maior prioridade. Toque num número para ver o que ele significa.",s3:"3. Plantio",method:"Método",notes:"Observações de campo",save:"Salvar registro",update:"Salvar alteração",new:"Novo / limpar",pending:"Para enviar",sent:"Já enviados",send:"Enviar registros",clearSent:"Apagar enviados",sendT:"Enviar registros",sendD:"Copie as linhas e envie por WhatsApp ou e-mail. Na planilha, cole na aba Release Log, coluna E (Date assessed), na primeira linha vazia. Depois marque como enviados.",copy:"Copiar",share:"Compartilhar",dl:"Baixar arquivo .txt",mark:"Marcar como enviados",close:"Fechar",yes:"Sim",no:"Não",none:"Nenhum registro.",saved:"Registro salvo",copied:"Linhas copiadas",copyFail:"Não foi possível copiar: selecione o texto e copie",marked:"Marcados como enviados",nothing:"Não há registros para enviar",delQ:"Apagar este registro?",clearQ:"Apagar todos os registros já enviados?",need:"Preencha o nome da área / segmento",noStore:"Atenção: este navegador não está guardando os dados.",edit:"Editar",left:n=>"Faltam "+n+" critério(s)",stab:"Estabilidade com nota 1",legal:"Exigência legal com nota 3",cut:"Nota de corte: "+CUT,upd:"App atualizado para a versão nova",dlOk:"Arquivo salvo em Downloads",dlFail:"Este navegador não permitiu baixar o arquivo",old:n=>n+" registro(s) com mais de 2 dias sem envio. Envie assim que tiver sinal.",foot:"Os registros ficam salvos neste celular, mesmo sem internet. Versão "+VER}};
+
+const F=["name","site","date","m2","slope","loc","by","method","notes"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let store=true,recs=[],lang="en",sc={},editing=null;
+function load(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){store=false;return d}}
+function keep(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){store=false}}
+const tr=k=>T[lang][k];
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function toast(t){const m=$("msg");m.textContent=t;m.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>m.classList.remove("on"),2600)}
+function ask(q){return new Promise(res=>{$("askQ").textContent=q;$("ask").classList.add("on");const done=v=>{$("ask").classList.remove("on");$("askY").onclick=$("askN").onclick=null;res(v)};$("askY").onclick=()=>done(true);$("askN").onclick=()=>done(false)})}
+
+function calc(s){
+  const done=C.every(c=>s[c.id]);
+  const tot=done?C.reduce((a,c)=>a+s[c.id]*c.w,0):null;
+  let p;
+  if(s.sta===1)p="Wait – works planned";
+  else if(!done)p="Scores missing";
+  else if(tot>=CUT||s.leg===3)p="1st rainy season";
+  else p="2nd rainy season";
+  return {tot,p};
+}
+const pName=p=>lang==="pt"?P[p]:p;
+const scoresOf=r=>{const s={};C.forEach(c=>{if(r[c.id])s[c.id]=+r[c.id]});return s};
+
+function drawCrits(){
+  $("crits").innerHTML=C.map(c=>{const L=c[lang];return `<div class="crit" data-c="${c.id}"><div class="t"><span>${esc(L[0])}</span><span class="w">×${c.w}</span></div>
+<div class="seg" role="group" aria-label="${esc(L[0])}">${[1,2,3].map(v=>`<button type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join("")}</div>
+<p class="desc" id="d-${c.id}"></p></div>`}).join("");
+}
+function paint(){
+  for(const c of C){
+    const v=sc[c.id];
+    document.querySelectorAll(`[data-c="${c.id}"] button`).forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.v===v)));
+    $("d-"+c.id).textContent=v?c[lang][v]:"";
+  }
+  const r=calc(sc),n=C.filter(c=>!sc[c.id]).length;
+  $("tot").innerHTML=(r.tot==null?"–":r.tot)+"<small> / 45</small>";
+  const sub=r.p==="Wait – works planned"?tr("stab"):r.tot==null?tr("left")(n):(sc.leg===3&&r.tot<CUT?tr("legal"):tr("cut"));
+  $("pri").innerHTML=esc(pName(r.p))+"<span>"+esc(sub)+"</span>";
+}
+$("crits").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const id=b.closest(".crit").dataset.c,v=+b.dataset.v;
+  sc[id]=sc[id]===v?undefined:v;paint();
+});
+
+function fillMethods(){const v=$("method").value;$("method").innerHTML='<option value="">—</option>'+M.map(m=>`<option value="${esc(m[0])}">${esc(lang==="pt"?m[1]:m[0])}</option>`).join("");$("method").value=v}
+
+function i18n(){
+  document.documentElement.lang=lang==="pt"?"pt-BR":"en";
+  document.querySelectorAll("[data-i]").forEach(el=>{const t=tr(el.dataset.i);if(typeof t==="string")el.textContent=t});
+  $("save").textContent=editing?tr("update"):tr("save");
+  $("lang").textContent=lang==="pt"?"EN":"PT";
+  $("foot").textContent=tr("foot");
+  drawCrits();fillMethods();paint();render();
+}
+
+function reset(){F.forEach(k=>$(k).value="");$("date").value=today();$("by").value=load(KB,"");sc={};editing=null;$("save").textContent=tr("save");paint()}
+$("clear").addEventListener("click",reset);
+
+$("f").addEventListener("submit",e=>{
+  e.preventDefault();
+  if(!$("name").value.trim()){toast(tr("need"));$("name").focus();return}
+  const r={};F.forEach(k=>r[k]=$(k).value.trim());
+  C.forEach(c=>r[c.id]=sc[c.id]||"");
+  if(editing){const i=recs.findIndex(x=>x.id===editing);if(i>-1)recs[i]={...recs[i],...r,sent:false,updated:Date.now()}}
+  else recs.unshift({id:"r"+Date.now(),saved:Date.now(),sent:false,...r});
+  keep(K,recs);keep(KB,r.by);
+  toast(tr("saved"));reset();render();window.scrollTo({top:0,behavior:"smooth"});
+});
+
+function item(r){
+  const k=calc(scoresOf(r));
+  const cls=k.p.startsWith("1st")?"":k.p.startsWith("Wait")?"w":"x";
+  return `<li><div class="n">${esc(r.name)}</div><div class="k">${r.sent?"":`<button class="icon" type="button" data-e="${esc(r.id)}">${esc(tr("edit"))}</button>`}<button class="icon del" type="button" data-d="${esc(r.id)}" aria-label="Delete">✕</button></div>
+<div class="s"><span class="tag ${cls}">${esc(pName(k.p))}</span> ${k.tot==null?"":esc(k.tot)+"/45 · "}${esc(r.date)}</div></li>`;
+}
+function render(){
+  const p=recs.filter(r=>!r.sent),s=recs.filter(r=>r.sent);
+  $("cntP").textContent=p.length;$("cntS").textContent=s.length;
+  $("listP").innerHTML=p.length?p.map(item).join(""):`<li><p class="note">${esc(tr("none"))}</p></li>`;
+  $("listS").innerHTML=s.map(item).join("");
+  const old=p.filter(r=>Date.now()-(r.updated||r.saved)>2*864e5).length;
+  $("old").hidden=!old;if(old)$("old").textContent=tr("old")(old);
+  $("nostore").hidden=store;
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-e],[data-d]");if(!b)return;
+  if(b.dataset.e){
+    const r=recs.find(x=>x.id===b.dataset.e);if(!r)return;
+    F.forEach(k=>$(k).value=r[k]||"");sc=scoresOf(r);editing=r.id;$("save").textContent=tr("update");paint();window.scrollTo({top:0,behavior:"smooth"});
+  }else if(await ask(tr("delQ"))){
+    recs=recs.filter(x=>x.id!==b.dataset.d);if(editing===b.dataset.d)reset();keep(K,recs);render();
+  }
+});
+
+/* Column order = Release Log columns E to T */
+const HEAD=["Date assessed","Area / segment","Site","Area (m²)",...C.map(c=>c.en[0]),"Slope","Method","Location","Assessed by","Field notes"];
+function row(r){const t=v=>String(v??"").replace(/[\t\r\n]+/g," ");return [r.date,r.name,r.site,r.m2,...C.map(c=>r[c.id]),r.slope,r.method,r.loc,r.by,r.notes].map(t).join("\t")}
+const pend=()=>recs.filter(r=>!r.sent).slice().reverse();
+const rows=()=>pend().map(row).join("\n");
+const fname=()=>"area_release_"+today()+".txt";
+const file=()=>new File([HEAD.join("\t")+"\n"+rows()+"\n"],fname(),{type:"text/plain"});
+
+$("send").addEventListener("click",()=>{
+  if(!pend().length){toast(tr("nothing"));return}
+  $("out").textContent=rows();$("share").hidden=!navigator.share;$("dlg").classList.add("on");
+});
+$("copy").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(rows());toast(tr("copied"))}
+  catch(e){const s=getSelection(),rg=document.createRange();rg.selectNodeContents($("out"));s.removeAllRanges();s.addRange(rg);toast(tr("copyFail"))}
+});
+$("share").addEventListener("click",async()=>{try{await navigator.share({title:"Area release",text:rows()})}catch(e){}});
+$("dl").addEventListener("click",()=>{try{const f=file(),u=URL.createObjectURL(f),a=document.createElement("a");a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast(tr("dlOk"))}catch(e){toast(tr("dlFail"))}});
+$("mark").addEventListener("click",()=>{recs.forEach(r=>{if(!r.sent){r.sent=true;r.sentAt=Date.now()}});keep(K,recs);$("dlg").classList.remove("on");toast(tr("marked"));render()});
+$("close").addEventListener("click",()=>$("dlg").classList.remove("on"));
+$("clearSent").addEventListener("click",async()=>{if(!recs.some(r=>r.sent))return;if(await ask(tr("clearQ"))){recs=recs.filter(r=>!r.sent);keep(K,recs);render()}});
+$("lang").addEventListener("click",()=>{lang=lang==="pt"?"en":"pt";keep(KL,lang);i18n()});
+
+recs=load(K,[]);lang=load(KL,"en");
+i18n();reset();
+
+/* PWA: install button, offline cache, keep data */
+let dp=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;$("inst").hidden=false});
+$("inst").addEventListener("click",async()=>{if(!dp)return;dp.prompt();try{await dp.userChoice}catch(e){}dp=null;$("inst").hidden=true});
+window.addEventListener("appinstalled",()=>{$("inst").hidden=true;dp=null});
+try{
+  if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){
+    const had=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had)toast(tr("upd"))});
+    window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+  }
+  if(navigator.storage&&navigator.storage.persist){navigator.storage.persisted().then(p=>{if(!p)return navigator.storage.persist()}).catch(()=>{})}
+}catch(e){}
+}
+</script>
+</body>
+</html>
